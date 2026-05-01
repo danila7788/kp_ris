@@ -1,0 +1,438 @@
+### Переменные окружения
+@baseUrl = http://localhost:8080/api
+@adminEmail = admin@example.com
+@adminPassword = admin123
+@lawyerEmail = lawyer@example.com
+@lawyerPassword = lawyer123
+@userEmail = user@example.com
+@userPassword = user123
+
+### ==================== АУТЕНТИФИКАЦИЯ ====================
+
+### 1. Регистрация обычного пользователя
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "user123",
+  "fullName": "Иван Петров",
+  "lawyer": false,
+  "lawyerDocs": null,
+  "lawyerEducation": null,
+  "lawyerCertificates": null
+}
+
+### 2. Регистрация адвоката (требует модерации)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "lawyer@example.com",
+  "password": "lawyer123",
+  "fullName": "Елена Смирнова",
+  "lawyer": true,
+  "lawyerDocs": "https://docs.example.com/diploma.pdf",
+  "lawyerEducation": "МГУ, юридический факультет, 2010",
+  "lawyerCertificates": "Сертификат адвоката №12345"
+}
+
+### 3. Регистрация второго адвоката
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "lawyer2@example.com",
+  "password": "lawyer123",
+  "fullName": "Алексей Иванов",
+  "lawyer": true,
+  "lawyerDocs": "https://docs.example.com/diploma2.pdf",
+  "lawyerEducation": "СПбГУ, юридический факультет, 2012",
+  "lawyerCertificates": "Сертификат адвоката №67890"
+}
+
+### 4. Регистрация администратора (нужно создать в БД вручную или через скрипт)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "admin123",
+  "fullName": "Админ Админов",
+  "lawyer": false,
+  "lawyerDocs": null,
+  "lawyerEducation": null,
+  "lawyerCertificates": null
+}
+
+### 5. Логин пользователя
+# @name userLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "user123"
+}
+
+> {%
+    client.global.set("userAccessToken", response.body.accessToken);
+    client.global.set("userRefreshToken", response.body.refreshToken);
+%}
+
+### 6. Логин адвоката
+# @name lawyerLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "lawyer@example.com",
+  "password": "lawyer123"
+}
+
+> {%
+    client.global.set("lawyerAccessToken", response.body.accessToken);
+    client.global.set("lawyerRefreshToken", response.body.refreshToken);
+%}
+
+### 7. Логин второго адвоката
+# @name lawyer2Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "lawyer2@example.com",
+  "password": "lawyer123"
+}
+
+> {%
+    client.global.set("lawyer2AccessToken", response.body.accessToken);
+%}
+
+### 8. Логин администратора
+# @name adminLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "admin123"
+}
+
+> {%
+    client.global.set("adminAccessToken", response.body.accessToken);
+%}
+
+### 9. Обновление токена
+POST {{baseUrl}}/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{userRefreshToken}}"
+}
+
+### ==================== ПОИСК АДВОКАТОВ ====================
+
+### 10. Получить список адвокатов (пагинация)
+GET {{baseUrl}}/lawyers?page=0&size=10
+Authorization: Bearer {{userAccessToken}}
+
+### 11. Получить список адвокатов - страница 2
+GET {{baseUrl}}/lawyers?page=1&size=5
+Authorization: Bearer {{userAccessToken}}
+
+### ==================== УПРАВЛЕНИЕ ДОСТУПНОСТЬЮ (Адвокат) ====================
+
+### 12. Настроить доступность и сгенерировать слоты (Адвокат)
+POST {{baseUrl}}/lawyers/me/availability
+Authorization: Bearer {{lawyerAccessToken}}
+Content-Type: application/json
+
+{
+  "fromDate": "2024-12-01",
+  "toDate": "2024-12-07",
+  "periods": [
+    {
+      "dayOfWeek": "MONDAY",
+      "fromTime": "10:00:00",
+      "toTime": "18:00:00"
+    },
+    {
+      "dayOfWeek": "WEDNESDAY",
+      "fromTime": "10:00:00",
+      "toTime": "18:00:00"
+    },
+    {
+      "dayOfWeek": "FRIDAY",
+      "fromTime": "10:00:00",
+      "toTime": "16:00:00"
+    }
+  ]
+}
+
+### 13. Настроить доступность для второго адвоката
+POST {{baseUrl}}/lawyers/me/availability
+Authorization: Bearer {{lawyer2AccessToken}}
+Content-Type: application/json
+
+{
+  "fromDate": "2024-12-01",
+  "toDate": "2024-12-07",
+  "periods": [
+    {
+      "dayOfWeek": "TUESDAY",
+      "fromTime": "09:00:00",
+      "toTime": "17:00:00"
+    },
+    {
+      "dayOfWeek": "THURSDAY",
+      "fromTime": "09:00:00",
+      "toTime": "17:00:00"
+    }
+  ]
+}
+
+### 14. Настроить доступность с полным графиком
+POST {{baseUrl}}/lawyers/me/availability
+Authorization: Bearer {{lawyerAccessToken}}
+Content-Type: application/json
+
+{
+  "fromDate": "2024-12-08",
+  "toDate": "2024-12-14",
+  "periods": [
+    {
+      "dayOfWeek": "MONDAY",
+      "fromTime": "09:00:00",
+      "toTime": "20:00:00"
+    },
+    {
+      "dayOfWeek": "TUESDAY",
+      "fromTime": "09:00:00",
+      "toTime": "20:00:00"
+    },
+    {
+      "dayOfWeek": "WEDNESDAY",
+      "fromTime": "09:00:00",
+      "toTime": "20:00:00"
+    },
+    {
+      "dayOfWeek": "THURSDAY",
+      "fromTime": "09:00:00",
+      "toTime": "20:00:00"
+    },
+    {
+      "dayOfWeek": "FRIDAY",
+      "fromTime": "09:00:00",
+      "toTime": "18:00:00"
+    }
+  ]
+}
+
+### ==================== ПРОСМОТР СЛОТОВ ====================
+
+### 15. Получить доступные слоты адвоката (нужно подставить реальный UUID адвоката)
+GET {{baseUrl}}/lawyers/74fd5531-a840-4a57-8d51-b45f6241d5f4/slots?page=0&size=20
+Authorization: Bearer {{userAccessToken}}
+
+### 16. Получить доступные слоты с маленькой страницей
+GET {{baseUrl}}/lawyers/74fd5531-a840-4a57-8d51-b45f6241d5f4/slots?page=0&size=5
+Authorization: Bearer {{userAccessToken}}
+
+### ==================== БРОНИРОВАНИЕ КОНСУЛЬТАЦИЙ ====================
+
+### 17. Забронировать консультацию (пользователь)
+# Сначала получите ID слота из запроса #15
+POST {{baseUrl}}/consultations/book
+Authorization: Bearer {{userAccessToken}}
+Content-Type: application/json
+
+{
+  "slotId": "01b29afb-ff5b-4d06-9b3d-41d72119b9c3",
+  "questionSummary": "Вопрос о разделе имущества при разводе. Интересует, как правильно оформить документы."
+}
+
+### 18. Забронировать другую консультацию
+POST {{baseUrl}}/consultations/book
+Authorization: Bearer {{userAccessToken}}
+Content-Type: application/json
+
+{
+  "slotId": "YOUR_SECOND_SLOT_UUID_HERE",
+  "questionSummary": "Консультация по трудовому договору: права работника при увольнении."
+}
+
+### ==================== ОТЗЫВЫ ====================
+
+### 19. Оставить отзыв адвокату (пользователь)
+POST {{baseUrl}}/reviews
+Authorization: Bearer {{userAccessToken}}
+Content-Type: application/json
+
+{
+  "lawyerId": "74fd5531-a840-4a57-8d51-b45f6241d5f4",
+  "rating": 5,
+  "comment": "Отличный адвокат! Помог разобраться в сложной ситуации. Очень рекомендую!"
+}
+
+### 20. Оставить ещё один отзыв
+POST {{baseUrl}}/reviews
+Authorization: Bearer {{userAccessToken}}
+Content-Type: application/json
+
+{
+  "lawyerId": "YOUR_LAWYER_UUID_HERE",
+  "rating": 4,
+  "comment": "Хорошая консультация, но пришлось немного подождать начала."
+}
+
+### 21. Оставить отзыв второму адвокату
+POST {{baseUrl}}/reviews
+Authorization: Bearer {{userAccessToken}}
+Content-Type: application/json
+
+{
+  "lawyerId": "YOUR_SECOND_LAWYER_UUID_HERE",
+  "rating": 5,
+  "comment": "Профессионал своего дела! Очень подробно всё объяснил."
+}
+
+### ==================== ФОРУМ ====================
+
+### 22. Создать вопрос на форуме (пользователь)
+POST {{baseUrl}}/forum/questions
+Authorization: Bearer {{userAccessToken}}
+Content-Type: application/json
+
+{
+  "title": "Как правильно составить исковое заявление?",
+  "body": "Подскажите, пожалуйста, какие обязательные пункты должны быть в исковом заявлении? Есть ли типовые формы?"
+}
+
+### 23. Создать второй вопрос
+POST {{baseUrl}}/forum/questions
+Authorization: Bearer {{userAccessToken}}
+Content-Type: application/json
+
+{
+  "title": "Срок исковой давности по кредитам",
+  "body": "Какой срок исковой давности по потребительским кредитам? Банк подал в суд спустя 4 года."
+}
+
+### 24. Создать вопрос от адвоката
+POST {{baseUrl}}/forum/questions
+Authorization: Bearer {{lawyerAccessToken}}
+Content-Type: application/json
+
+{
+  "title": "Обсуждение нового закона о защите персональных данных",
+  "body": "Коллеги, как вы оцениваете новые требования к обработке ПД?"
+}
+
+### 25. Ответить на вопрос (только адвокат)
+# Подставьте реальный UUID вопроса из ответа на запрос #22
+POST {{baseUrl}}/forum/questions/YOUR_QUESTION_UUID_HERE/answers
+Authorization: Bearer {{lawyerAccessToken}}
+Content-Type: application/json
+
+{
+  "body": "Исковое заявление должно содержать: наименование суда, данные истца и ответчика, цену иска, обстоятельства дела, доказательства, требования истца. Рекомендую ознакомиться со статьей 131 ГПК РФ."
+}
+
+### 26. Ответить на второй вопрос
+POST {{baseUrl}}/forum/questions/YOUR_SECOND_QUESTION_UUID_HERE/answers
+Authorization: Bearer {{lawyer2AccessToken}}
+Content-Type: application/json
+
+{
+  "body": "Общий срок исковой давности составляет 3 года. Если последний платёж был более 3 лет назад, можно подать заявление о пропуске срока исковой давности."
+}
+
+### ==================== СТАТИСТИКА И PDF ====================
+
+### 27. Получить PDF со статистикой адвоката (без фильтра)
+GET {{baseUrl}}/lawyers/me/stats/pdf
+Authorization: Bearer {{lawyerAccessToken}}
+
+### 28. Получить PDF со статистикой за конкретный период
+GET {{baseUrl}}/lawyers/me/stats/pdf?from=2024-12-01&to=2024-12-31
+Authorization: Bearer {{lawyerAccessToken}}
+
+### 29. Получить PDF со статистикой за последний месяц
+GET {{baseUrl}}/lawyers/me/stats/pdf?from=2024-11-01
+Authorization: Bearer {{lawyerAccessToken}}
+
+### ==================== АДМИНИСТРИРОВАНИЕ ====================
+
+### 30. Получить список адвокатов, ожидающих модерации
+GET {{baseUrl}}/admin/lawyers/pending?page=0&size=10
+Authorization: Bearer {{adminAccessToken}}
+
+### 31. Одобрить адвоката (подставить UUID)
+PATCH {{baseUrl}}/admin/lawyers/74fd5531-a840-4a57-8d51-b45f6241d5f4/approve
+Authorization: Bearer {{adminAccessToken}}
+
+### 32. Попробовать получить список ожидающих без прав администратора (должно вернуть 403)
+GET {{baseUrl}}/admin/lawyers/pending?page=0&size=10
+Authorization: Bearer {{userAccessToken}}
+
+### ==================== ТЕСТЫ ОШИБОК ====================
+
+### 33. Попробовать зарегистрироваться с существующим email
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "user123",
+  "fullName": "Дубликат",
+  "lawyer": false,
+  "lawyerDocs": null,
+  "lawyerEducation": null,
+  "lawyerCertificates": null
+}
+
+### 34. Логин с неверным паролем
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "wrongpassword"
+}
+
+### 35. Доступ к защищённому ресурсу без токена
+GET {{baseUrl}}/lawyers?page=0&size=10
+
+### 36. Доступ с невалидным токеном
+GET {{baseUrl}}/lawyers?page=0&size=10
+Authorization: Bearer invalid.token.here
+
+### 37. Попробовать обновить доступность не-адвокатом
+POST {{baseUrl}}/lawyers/me/availability
+Authorization: Bearer {{userAccessToken}}
+Content-Type: application/json
+
+{
+  "fromDate": "2024-12-01",
+  "toDate": "2024-12-07",
+  "periods": []
+}
+
+### 38. Ответить на вопрос не-адвокатом (должно вернуть 403)
+POST {{baseUrl}}/forum/questions/SOME_UUID/answers
+Authorization: Bearer {{userAccessToken}}
+Content-Type: application/json
+
+{
+  "body": "Эта попытка должна быть отклонена"
+}
+
+### ==================== ЗАПРОСЫ ДЛЯ ПОЛУЧЕНИЯ UUID ====================
+
+### 39. Получить всех адвокатов (чтобы получить их UUID)
+GET {{baseUrl}}/lawyers?page=0&size=100
+Authorization: Bearer {{userAccessToken}}
+
+### 40. Получить все вопросы форума (если добавить метод в контроллер)
+# Нужно добавить GET /forum/questions в ApiController для этого теста

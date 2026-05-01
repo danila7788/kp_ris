@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lawyer Platform</title>
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="stylesheet" href="/api/assets/app.css">
+    <script defer src="/api/assets/app.js"></script>
+</head>
+<body x-data="appState()" x-init="init()" :hx-headers="authHeaders">
+<header class="container">
+    <h1>Платформа онлайн-юристов</h1>
+    <div class="row">
+        <button class="secondary" @click="logout()">Выйти</button>
+        <span x-text="userEmail || 'Гость'"></span>
+        <span x-show="role" class="badge" x-text="role"></span>
+    </div>
+</header>
+
+<main class="container grid">
+    <section class="card">
+        <h2>Вход</h2>
+        <form @submit.prevent="login($event)">
+            <label>Email <input name="email" type="email" required></label>
+            <label>Пароль <input name="password" type="password" required></label>
+            <button type="submit">Войти</button>
+        </form>
+        <div class="note" x-text="loginMessage"></div>
+    </section>
+
+    <section class="card">
+        <h2>Регистрация пользователя</h2>
+        <form hx-post="/api/ui/actions/register-user" hx-target="#actionResult" hx-swap="innerHTML">
+            <label>Email <input name="email" type="email" required></label>
+            <label>Пароль <input name="password" type="password" required></label>
+            <label>ФИО <input name="fullName" required></label>
+            <button type="submit">Зарегистрировать</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Подтверждение email</h2>
+        <form hx-post="/api/ui/actions/verify-email" hx-target="#actionResult" hx-swap="innerHTML">
+            <label>Email <input name="email" type="email" required></label>
+            <label>Код <input name="code" maxlength="6" required></label>
+            <button type="submit">Подтвердить</button>
+        </form>
+        <form class="top-gap" hx-post="/api/ui/actions/resend-code" hx-target="#actionResult" hx-swap="innerHTML">
+            <label>Email <input name="email" type="email" required></label>
+            <button type="submit" class="secondary">Отправить код снова</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Регистрация юриста</h2>
+        <form action="/api/auth/register/lawyer" method="post" enctype="multipart/form-data" target="_blank">
+            <label>Email <input name="email" type="email" required></label>
+            <label>Пароль <input name="password" type="password" required></label>
+            <label>ФИО <input name="fullName" required></label>
+            <label>Фото паспорта <input name="passportPhoto" type="file" required></label>
+            <label>Фото диплома <input name="diplomaPhoto" type="file" required></label>
+            <label>Фото удостоверения юриста <input name="lawyerCertificatePhoto" type="file" required></label>
+            <button type="submit">Отправить заявку</button>
+        </form>
+    </section>
+
+    <section class="card full">
+        <h2>Поиск юристов и слоты</h2>
+        <button hx-get="/api/ui/fragments/lawyers" hx-target="#lawyersWrap" hx-swap="innerHTML">Загрузить юристов</button>
+        <div id="lawyersWrap"></div>
+    </section>
+
+    <section class="card full">
+        <h2>Мои консультации</h2>
+        <button hx-get="/api/ui/fragments/my-bookings" hx-target="#bookingsWrap" hx-swap="innerHTML">Обновить</button>
+        <div id="bookingsWrap"></div>
+    </section>
+
+    <section class="card full">
+        <h2>Форум</h2>
+        <form hx-post="/api/ui/actions/ask-question" hx-target="#actionResult" hx-swap="innerHTML">
+            <label>Тема <input name="title" required></label>
+            <label>Вопрос <textarea name="body" required></textarea></label>
+            <button type="submit">Опубликовать</button>
+        </form>
+        <button class="top-gap" hx-get="/api/ui/fragments/forum" hx-target="#forumWrap" hx-swap="innerHTML">Загрузить вопросы</button>
+        <div id="forumWrap"></div>
+    </section>
+
+    <section class="card full" x-show="role==='ROLE_ADMIN'">
+        <h2>Админ-панель</h2>
+        <button hx-get="/api/ui/fragments/pending-lawyers" hx-target="#pendingWrap" hx-swap="innerHTML">Заявки юристов</button>
+        <div id="pendingWrap"></div>
+        <form class="top-gap" hx-post="/api/ui/actions/delete-user" hx-target="#actionResult" hx-swap="innerHTML">
+            <label>UUID пользователя для удаления <input name="userId" required></label>
+            <button type="submit" class="danger">Удалить</button>
+        </form>
+    </section>
+
+    <section class="card full">
+        <div id="actionResult"></div>
+    </section>
+</main>
+</body>
+</html>

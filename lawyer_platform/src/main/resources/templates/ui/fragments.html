@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="lawyersList">
+    <div th:if="${#lists.isEmpty(data)}" class="note">Юристы не найдены</div>
+    <div th:each="lawyer : ${data}" class="item">
+        <div>
+            <strong th:text="${lawyer.fullName}"></strong>
+            <span th:text="${lawyer.email}"></span>
+        </div>
+        <button th:attr="hx-get='/api/ui/fragments/slots?lawyerId=' + ${lawyer.id}" hx-target="#slotsWrap" hx-swap="innerHTML">
+            Показать слоты
+        </button>
+        <form hx-post="/api/ui/actions/review" hx-target="#actionResult" hx-swap="innerHTML" class="inline-form">
+            <input type="hidden" name="lawyerId" th:value="${lawyer.id}">
+            <input type="number" min="1" max="5" name="rating" placeholder="Рейтинг" required>
+            <input type="text" name="comment" placeholder="Отзыв" required>
+            <button type="submit" class="secondary">Оставить отзыв</button>
+        </form>
+    </div>
+    <div id="slotsWrap"></div>
+</div>
+
+<div th:fragment="slotsList">
+    <div th:if="${#lists.isEmpty(slots)}" class="note">Свободные слоты отсутствуют</div>
+    <div th:each="slot : ${slots}" class="item">
+        <div>
+            <strong th:text="${slot.startAt}"></strong>
+            <span th:text="${slot.endAt}"></span>
+        </div>
+        <form hx-post="/api/ui/actions/book" hx-target="#actionResult" hx-swap="innerHTML" class="inline-form">
+            <input type="hidden" name="slotId" th:value="${slot.id}">
+            <input type="text" name="questionSummary" placeholder="Краткое описание вопроса" required>
+            <button type="submit">Забронировать</button>
+        </form>
+    </div>
+</div>
+
+<div th:fragment="bookingsList">
+    <div th:if="${#lists.isEmpty(bookings)}" class="note">Консультации отсутствуют</div>
+    <div th:each="b : ${bookings}" class="item">
+        <div>
+            <strong th:text="${b.questionSummary}"></strong>
+            <span th:text="${b.slot.startAt}"></span>
+            <span th:text="${b.status}"></span>
+        </div>
+        <a th:href="${b.zoomJoinUrl}" target="_blank">Ссылка Zoom</a>
+        <form hx-post="/api/ui/actions/cancel-booking" hx-target="#actionResult" hx-swap="innerHTML" class="inline-form">
+            <input type="hidden" name="bookingId" th:value="${b.id}">
+            <button type="submit" class="danger">Отменить</button>
+        </form>
+    </div>
+</div>
+
+<div th:fragment="forumList">
+    <div th:if="${#lists.isEmpty(questions)}" class="note">Вопросы отсутствуют</div>
+    <div th:each="q : ${questions}" class="item">
+        <div>
+            <strong th:text="${q.title}"></strong>
+            <p th:text="${q.body}"></p>
+        </div>
+        <button th:attr="hx-get='/api/ui/fragments/question-answers?questionId=' + ${q.id}" hx-target="#answersWrap__${q.id}" hx-swap="innerHTML">
+            Ответы
+        </button>
+        <form hx-post="/api/ui/actions/answer-question" hx-target="#actionResult" hx-swap="innerHTML" class="inline-form">
+            <input type="hidden" name="questionId" th:value="${q.id}">
+            <input type="text" name="body" placeholder="Ваш ответ (для юриста)" required>
+            <button type="submit" class="secondary">Ответить</button>
+        </form>
+        <div th:id="'answersWrap__' + ${q.id}"></div>
+    </div>
+</div>
+
+<div th:fragment="answersList">
+    <div th:if="${#lists.isEmpty(answers)}" class="note">Ответов пока нет</div>
+    <div th:each="a : ${answers}" class="sub-item">
+        <span th:text="${a.body}"></span>
+    </div>
+</div>
+
+<div th:fragment="pendingLawyersList">
+    <div th:if="${#lists.isEmpty(pending)}" class="note">Заявок на модерацию нет</div>
+    <div th:each="p : ${pending}" class="item">
+        <div>
+            <strong th:text="${p.fullName}"></strong>
+            <span th:text="${p.email}"></span>
+        </div>
+        <form hx-post="/api/ui/actions/approve-lawyer" hx-target="#actionResult" hx-swap="innerHTML">
+            <input type="hidden" name="lawyerId" th:value="${p.id}">
+            <button type="submit">Одобрить</button>
+        </form>
+    </div>
+</div>
+
+<div th:fragment="actionResult">
+    <div class="success" th:text="${message}"></div>
+</div>
+</body>
+</html>
